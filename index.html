@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Créer un artefact Claude et l'héberger sur GitHub Pages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#F2EEE5;
+    --paper-2:#EAE4D6;
+    --card:#FBF8F1;
+    --ink:#1B1813;
+    --ink-2:#3A332A;
+    --muted:#857B6C;
+    --rule:#D9D1BF;
+    --accent:#C8553D;
+    --accent-2:#7A2E1F;
+    --green:#3F6B3A;
+    --code-bg:#16130E;
+    --code-ink:#EFE7D6;
+    --serif:'Instrument Serif', ui-serif, Georgia, serif;
+    --sans:'Geist', ui-sans-serif, system-ui, sans-serif;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:17px;
+    line-height:1.65;
+    font-weight:400;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  /* subtle paper grain */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(120,90,60,.04), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(200,85,61,.05), transparent 50%);
+    mix-blend-mode:multiply;
+  }
+  .wrap{position:relative;z-index:1}
+
+  /* ——— Top bar ——— */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px 40px;border-bottom:1px solid var(--rule);
+    font-size:13px;letter-spacing:.02em;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:500}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(200,85,61,.18)}
+  .topbar .meta{color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* ——— Hero ——— */
+  .hero{
+    max-width:1180px;margin:0 auto;padding:80px 40px 60px;
+    display:grid;grid-template-columns:1.15fr .85fr;gap:80px;align-items:end;
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--accent-2);
+    display:inline-flex;align-items:center;gap:10px;margin-bottom:28px;
+  }
+  .eyebrow::before{content:"";width:24px;height:1px;background:var(--accent-2)}
+  h1.title{
+    font-family:var(--serif);font-weight:400;
+    font-size:clamp(48px, 6.4vw, 92px);
+    line-height:.98;letter-spacing:-.015em;
+    margin:0 0 28px;color:var(--ink);
+  }
+  h1.title em{font-style:italic;color:var(--accent)}
+  .lede{
+    font-family:var(--serif);font-size:24px;line-height:1.4;color:var(--ink-2);
+    max-width:560px;font-weight:400;
+  }
+  .hero-aside{
+    border-left:1px solid var(--rule);padding-left:32px;
+    display:flex;flex-direction:column;gap:18px;
+  }
+  .hero-aside .kv{display:flex;justify-content:space-between;gap:24px;font-size:13px}
+  .hero-aside .kv span:first-child{color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  .hero-aside .kv span:last-child{color:var(--ink);font-weight:500}
+
+  /* ——— Section layout ——— */
+  main{max-width:1180px;margin:0 auto;padding:0 40px 120px;display:grid;grid-template-columns:200px 1fr;gap:80px}
+  .toc{position:sticky;top:32px;align-self:start;font-size:13px;padding-top:8px}
+  .toc-label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+  .toc ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px;counter-reset:s}
+  .toc a{
+    display:flex;gap:14px;padding:8px 0;color:var(--ink-2);text-decoration:none;
+    border-top:1px solid var(--rule);
+    counter-increment:s;
+    transition:color .15s ease;
+  }
+  .toc li:last-child a{border-bottom:1px solid var(--rule)}
+  .toc a::before{
+    content:counter(s, decimal-leading-zero);
+    font-family:var(--mono);font-size:11px;color:var(--muted);
+    flex-shrink:0;padding-top:3px;
+  }
+  .toc a:hover{color:var(--accent)}
+  .toc a.active{color:var(--accent)}
+  .toc a.active::before{color:var(--accent)}
+
+  .content{min-width:0}
+  section{padding-top:90px;scroll-margin-top:30px}
+  section:first-child{padding-top:30px}
+  .step-num{
+    font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-2);
+    margin-bottom:18px;display:flex;align-items:center;gap:14px;
+  }
+  .step-num .bar{flex:0 0 32px;height:1px;background:var(--accent-2)}
+  h2{
+    font-family:var(--serif);font-weight:400;
+    font-size:clamp(36px, 4vw, 52px);line-height:1.05;letter-spacing:-.01em;
+    margin:0 0 22px;
+  }
+  h2 em{font-style:italic;color:var(--accent)}
+  h3{
+    font-family:var(--sans);font-weight:500;font-size:16px;letter-spacing:.01em;
+    margin:36px 0 12px;color:var(--ink);
+    display:flex;align-items:baseline;gap:10px;
+  }
+  h3 .h3-num{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500}
+  p{margin:0 0 18px;max-width:62ch;color:var(--ink-2)}
+  p strong{color:var(--ink);font-weight:600}
+  a.inline{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(200,85,61,.4)}
+  a.inline:hover{border-bottom-color:var(--accent)}
+  ul.clean{list-style:none;padding:0;margin:0 0 20px;max-width:62ch}
+  ul.clean li{
+    padding:10px 0 10px 28px;border-bottom:1px solid var(--rule);
+    position:relative;color:var(--ink-2);
+  }
+  ul.clean li:last-child{border-bottom:none}
+  ul.clean li::before{
+    content:"";position:absolute;left:0;top:18px;
+    width:14px;height:1px;background:var(--accent);
+  }
+
+  /* ——— Code blocks ——— */
+  .code{
+    background:var(--code-bg);color:var(--code-ink);
+    border-radius:10px;padding:0;margin:22px 0 28px;max-width:680px;
+    font-family:var(--mono);font-size:13.5px;line-height:1.65;
+    overflow:hidden;
+    box-shadow:0 1px 0 rgba(0,0,0,.06), 0 22px 50px -30px rgba(20,15,8,.5);
+  }
+  .code-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.06);
+    font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:#8d8473;
+  }
+  .code-head .dots{display:flex;gap:6px}
+  .code-head .dots span{width:9px;height:9px;border-radius:50%;background:#3a3327}
+  .code pre{margin:0;padding:18px 20px;overflow-x:auto;white-space:pre-wrap}
+  .tok-tag{color:#E5A24C}
+  .tok-attr{color:#A8C97C}
+  .tok-str{color:#D38B6E}
+  .tok-com{color:#6B6253;font-style:italic}
+  .tok-key{color:#D38B6E}
+
+  /* ——— Prompt card ——— */
+  .prompt{
+    background:var(--card);border:1px solid var(--rule);border-radius:14px;
+    padding:24px 26px 56px;margin:22px 0 28px;max-width:680px;
+    position:relative;
+    box-shadow:0 1px 0 rgba(0,0,0,.02), 0 12px 30px -20px rgba(20,15,8,.18);
+  }
+  .prompt::before{
+    content:"PROMPT";position:absolute;top:-9px;left:22px;
+    background:var(--paper);padding:0 10px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--accent-2);
+  }
+  .prompt-copy{
+    position:absolute;bottom:14px;right:14px;
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--paper);border:1px solid var(--rule);border-radius:99px;
+    padding:5px 10px 5px 9px;cursor:pointer;color:var(--ink-2);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    transition:all .15s ease;
+  }
+  .prompt-copy:hover{border-color:var(--accent);color:var(--accent)}
+  .prompt-copy.copied{background:var(--accent);border-color:var(--accent);color:#fff}
+  .prompt-copy svg{flex-shrink:0}
+  .prompt p{font-family:var(--serif);font-size:20px;line-height:1.45;color:var(--ink);margin:0 0 14px;max-width:none}
+  .prompt p:last-child{margin-bottom:0}
+  .prompt .constraint{
+    font-family:var(--sans);font-size:14px;color:var(--ink-2);
+    padding-left:18px;border-left:2px solid var(--accent);
+    margin:6px 0;
+  }
+
+  /* ——— Mockups frame ——— */
+  .mock{
+    background:var(--card);border:1px solid var(--rule);border-radius:14px;
+    overflow:hidden;margin:28px 0 36px;
+    box-shadow:0 1px 0 rgba(0,0,0,.02), 0 28px 60px -36px rgba(20,15,8,.32);
+  }
+  .mock-caption{
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin-top:-22px;margin-bottom:36px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .mock-caption::before{content:"FIG.";color:var(--accent-2)}
+
+  /* —— Window chrome —— */
+  .winbar{
+    display:flex;align-items:center;gap:14px;
+    padding:11px 16px;background:#EFE9DB;border-bottom:1px solid var(--rule);
+  }
+  .winbar .lights{display:flex;gap:6px}
+  .winbar .lights span{width:11px;height:11px;border-radius:50%;background:#D6CDB8}
+  .winbar .lights span:nth-child(1){background:#E26D5C}
+  .winbar .lights span:nth-child(2){background:#E5B45A}
+  .winbar .lights span:nth-child(3){background:#7FA86C}
+  .winbar .url{
+    flex:1;background:#FBF8F1;border:1px solid var(--rule);border-radius:6px;
+    padding:5px 12px;font-family:var(--mono);font-size:12px;color:var(--ink-2);
+    display:flex;align-items:center;gap:8px;
+  }
+  .winbar .url svg{flex-shrink:0;opacity:.5}
+
+  /* —— Claude mockup —— */
+  .claude-mock{display:grid;grid-template-columns:1.05fr 1fr;min-height:440px}
+  .claude-chat{padding:24px 26px;background:#FBF8F1;display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--rule)}
+  .msg{display:flex;gap:12px;align-items:flex-start}
+  .msg .av{
+    width:26px;height:26px;border-radius:50%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:11px;font-weight:600;
+  }
+  .msg.user .av{background:#E3DACA;color:#5a5040}
+  .msg.claude .av{background:var(--accent);color:#fff}
+  .msg .bub{
+    background:#fff;border:1px solid var(--rule);border-radius:10px;padding:12px 14px;
+    font-size:13.5px;line-height:1.55;color:var(--ink-2);flex:1;
+  }
+  .msg.user .bub{background:#F2EEE5}
+  .msg .bub em{font-family:var(--serif);font-size:15px;color:var(--ink);font-style:italic}
+  .artefact-card{
+    margin-top:6px;background:#F8F4EA;border:1px dashed var(--rule);border-radius:8px;
+    padding:10px 12px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .artefact-card .left{display:flex;align-items:center;gap:10px}
+  .artefact-card .icon{
+    width:22px;height:22px;border-radius:5px;background:var(--ink);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+  }
+  .artefact-card .right{display:flex;gap:6px;align-items:center;color:var(--muted)}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:3px 8px;background:#fff;border:1px solid var(--rule);border-radius:99px;
+    font-family:var(--mono);font-size:10.5px;color:var(--ink-2);
+  }
+  .pill .copy{width:11px;height:11px;border:1px solid var(--ink-2);border-radius:2px;position:relative}
+  .pill .copy::after{content:"";position:absolute;top:-3px;left:-3px;width:11px;height:11px;border:1px solid var(--ink-2);border-radius:2px;background:#fff}
+
+  /* artefact preview side */
+  .claude-artefact{
+    background:#1B1813;color:#EFE7D6;display:flex;flex-direction:column;
+  }
+  .artefact-tabs{
+    display:flex;gap:0;padding:10px 14px 0;background:#1B1813;
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .artefact-tabs .tab{
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 14px;color:#8d8473;cursor:default;border-bottom:2px solid transparent;
+  }
+  .artefact-tabs .tab.active{color:#EFE7D6;border-bottom-color:var(--accent)}
+  .artefact-body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:18px;background:linear-gradient(135deg,#2d4a3e,#1B1813)}
+  .artefact-body button{
+    font-family:var(--sans);font-size:14px;font-weight:500;
+    padding:12px 22px;background:#EFE7D6;color:#1B1813;border:none;border-radius:8px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer;
+  }
+  .artefact-body .hint{font-family:var(--mono);font-size:11px;color:rgba(239,231,214,.6);letter-spacing:.1em;text-transform:uppercase}
+  .artefact-foot{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 14px;background:#0F0D09;border-top:1px solid rgba(255,255,255,.06);
+    font-family:var(--mono);font-size:11px;color:#8d8473;
+  }
+  .artefact-foot a{color:#E5A24C;text-decoration:none}
+  .artefact-foot .actions{display:flex;gap:6px}
+  .icon-btn{
+    width:22px;height:22px;border:1px solid rgba(255,255,255,.1);border-radius:5px;
+    display:inline-flex;align-items:center;justify-content:center;color:#8d8473;
+  }
+
+  /* —— Callout —— */
+  .callout{
+    background:linear-gradient(180deg, rgba(200,85,61,.06), rgba(200,85,61,.02));
+    border:1px solid rgba(200,85,61,.25);border-left:3px solid var(--accent);
+    border-radius:8px;padding:18px 22px;margin:22px 0;max-width:640px;
+    font-size:14.5px;color:var(--ink-2);
+  }
+  .callout strong{color:var(--accent-2)}
+  .callout .label{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--accent-2);margin-bottom:6px;display:block;
+  }
+
+  /* —— GitHub mock —— */
+  .gh-mock{background:#fff}
+  .gh-head{
+    background:#1B1813;color:#EFE7D6;padding:12px 18px;
+    display:flex;align-items:center;gap:16px;font-size:13px;
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .gh-head .logo{width:24px;height:24px}
+  .gh-head .crumb{display:flex;align-items:center;gap:8px;color:#EFE7D6;font-weight:500}
+  .gh-head .crumb .sep{color:#6B6253}
+  .gh-head .crumb .repo{color:#E5A24C}
+  .gh-head .pub{margin-left:6px;padding:1px 8px;border:1px solid rgba(239,231,214,.2);border-radius:99px;font-size:11px;color:#8d8473;font-family:var(--mono)}
+  .gh-head .spacer{flex:1}
+  .gh-head .star{font-family:var(--mono);font-size:11px;color:#8d8473;padding:4px 10px;border:1px solid rgba(239,231,214,.12);border-radius:5px}
+
+  .gh-newrepo{padding:30px 36px;background:#FBF8F1}
+  .gh-newrepo h4{font-family:var(--serif);font-size:24px;font-weight:400;margin:0 0 6px;color:var(--ink)}
+  .gh-newrepo .sub{font-size:13px;color:var(--muted);margin:0 0 22px}
+  .field{margin-bottom:18px;max-width:520px}
+  .field label{display:block;font-size:12px;font-weight:500;color:var(--ink);margin-bottom:6px;font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase}
+  .field label .req{color:var(--accent)}
+  .field .input{
+    display:flex;align-items:center;background:#fff;border:1px solid var(--rule);border-radius:6px;
+    font-family:var(--mono);font-size:13px;color:var(--ink);overflow:hidden;
+  }
+  .field .input .owner{padding:8px 12px;background:#F2EEE5;color:var(--muted);border-right:1px solid var(--rule)}
+  .field .input .slash{padding:8px 4px;color:var(--muted)}
+  .field .input input,.field .input span.val{padding:8px 12px;flex:1;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);font-weight:500}
+  .vis{display:flex;gap:8px;margin-top:6px}
+  .vis .opt{
+    flex:1;border:1px solid var(--rule);border-radius:6px;padding:10px 14px;display:flex;gap:10px;align-items:flex-start;
+    font-size:13px;color:var(--ink-2);background:#fff;
+  }
+  .vis .opt.active{border-color:var(--accent);background:rgba(200,85,61,.04)}
+  .vis .opt .radio{width:14px;height:14px;border:1.5px solid var(--rule);border-radius:50%;margin-top:2px;flex-shrink:0;position:relative}
+  .vis .opt.active .radio{border-color:var(--accent)}
+  .vis .opt.active .radio::after{content:"";position:absolute;inset:2px;background:var(--accent);border-radius:50%}
+  .vis .opt b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+  .btn-primary{
+    background:var(--green);color:#fff;border:none;border-radius:6px;
+    padding:9px 16px;font-size:13.5px;font-weight:500;font-family:var(--sans);
+    margin-top:8px;cursor:pointer;
+  }
+
+  /* —— GitHub Pages settings mock —— */
+  .gh-settings{padding:30px 36px;background:#FBF8F1;display:grid;grid-template-columns:200px 1fr;gap:30px}
+  .gh-sidebar{display:flex;flex-direction:column;gap:2px}
+  .gh-sidebar .item{
+    padding:7px 12px;border-radius:6px;font-size:13px;color:var(--ink-2);
+    display:flex;align-items:center;gap:8px;
+  }
+  .gh-sidebar .item.active{background:rgba(200,85,61,.1);color:var(--accent-2);font-weight:600;border-left:2px solid var(--accent);padding-left:10px}
+  .gh-sidebar .item .ic{width:14px;height:14px;flex-shrink:0;opacity:.6}
+  .gh-panel h4{font-family:var(--serif);font-size:22px;font-weight:400;margin:0 0 4px}
+  .gh-panel .desc{font-size:13px;color:var(--muted);margin:0 0 22px;max-width:480px;line-height:1.5}
+  .branch-row{
+    display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;
+  }
+  .select{
+    background:#fff;border:1px solid var(--rule);border-radius:6px;
+    padding:6px 12px;font-size:13px;font-family:var(--mono);color:var(--ink);
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .select .chev{opacity:.4}
+  .select .branch-ic{width:12px;height:12px;opacity:.6}
+  .select .folder-ic{width:12px;height:12px;opacity:.6}
+  .select.highlight{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,85,61,.12)}
+
+  /* —— Live URL mockup —— */
+  .live-mock{}
+  .live-body{padding:60px 40px;background:linear-gradient(135deg,#2d4a3e,#1B1813);display:flex;flex-direction:column;align-items:center;gap:24px;min-height:240px;justify-content:center}
+  .live-body button{
+    font-family:var(--sans);font-size:15px;font-weight:500;
+    padding:13px 26px;background:#EFE7D6;color:#1B1813;border:none;border-radius:8px;
+    box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer;
+  }
+  .live-body .live-hint{font-family:var(--mono);font-size:11px;color:rgba(239,231,214,.5);letter-spacing:.12em;text-transform:uppercase}
+
+  /* —— Wrap-up —— */
+  .recap{
+    background:var(--card);border:1px solid var(--rule);border-radius:14px;
+    padding:32px 36px;margin-top:32px;
+    display:grid;grid-template-columns:repeat(3, 1fr);gap:28px;
+  }
+  .recap .item{display:flex;flex-direction:column;gap:8px}
+  .recap .num{font-family:var(--mono);font-size:11px;color:var(--accent-2);letter-spacing:.18em}
+  .recap .label{font-family:var(--serif);font-size:22px;line-height:1.2;color:var(--ink)}
+  .recap .desc{font-size:13px;color:var(--muted);line-height:1.5}
+
+  /* —— Footer —— */
+  footer{
+    border-top:1px solid var(--rule);margin-top:80px;padding:40px;
+    max-width:1180px;margin-left:auto;margin-right:auto;
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:13px;color:var(--muted);
+  }
+  footer .ft-end{font-family:var(--serif);font-style:italic;font-size:17px;color:var(--ink-2)}
+
+  @media (max-width: 900px){
+    .hero{grid-template-columns:1fr;gap:40px;padding:50px 24px 30px}
+    .hero-aside{border-left:none;border-top:1px solid var(--rule);padding:24px 0 0}
+    main{grid-template-columns:1fr;padding:0 24px 80px;gap:0}
+    .toc{display:none}
+    .claude-mock{grid-template-columns:1fr}
+    .claude-chat{border-right:none;border-bottom:1px solid var(--rule)}
+    .recap{grid-template-columns:1fr}
+    .gh-settings{grid-template-columns:1fr;gap:20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span>Créer des reporting avec Claude</div>
+    <div class="meta">Mai 2026 · 6 étapes · ~10 min de lecture</div>
+  </header>
+
+  <!-- ——— HERO ——— -->
+  <div class="hero">
+    <div>
+      <h1 class="title">Comment créer des one pager avec <em>Claude.</em></h1>
+      <p class="lede">Générer un artefact HTML avec Claude, le mettre sur GitHub, et obtenir une URL publique que tu peux partager.</p>
+    </div>
+    <aside class="hero-aside">
+      <div class="kv"><span>Outils</span><span>Claude · GitHub</span></div>
+      <div class="kv"><span>Pré-requis</span><span>Aucun</span></div>
+      <div class="kv"><span>Durée</span><span>≈ 15 minutes</span></div>
+      <div class="kv"><span>Résultat</span><span>Une URL publique</span></div>
+      <div class="kv"><span>Coût</span><span>Gratuit</span></div>
+    </aside>
+  </div>
+
+  <main>
+    <!-- TOC -->
+    <nav class="toc" aria-label="Sommaire">
+      <div class="toc-label">Sommaire</div>
+      <ol>
+        <li><a href="#intro">Qu'est-ce qu'un artefact</a></li>
+        <li><a href="#step1">Créer l'artefact</a></li>
+        <li><a href="#step2">Récupérer le fichier</a></li>
+        <li><a href="#step3">Créer le repo</a></li>
+        <li><a href="#step4">Ajouter index.html</a></li>
+        <li><a href="#step5">Activer Pages</a></li>
+        <li><a href="#step6">Ouvrir l'URL</a></li>
+      </ol>
+    </nav>
+
+    <div class="content">
+
+      <!-- ——— Intro ——— -->
+      <section id="intro">
+        <div class="step-num"><span class="bar"></span>Préambule</div>
+        <h2>Un artefact, qu'est-ce que c'est <em>au juste</em> ?</h2>
+        <p>Un <strong>artefact</strong> sur Claude, c'est un bloc de code — le plus souvent une page web (HTML, CSS, JavaScript) — que Claude écrit pour toi pendant la conversation. Il s'affiche dans un panneau à droite du chat, et tu peux interagir avec lui en direct : cliquer sur les boutons, modifier des valeurs, voir le résultat.</p>
+        <p>L'idée de ce tuto : prendre cet artefact, le sortir du chat, et le publier sur internet pour que <strong>n'importe qui puisse l'ouvrir avec un simple lien</strong>. On va utiliser <a class="inline" href="#step3">GitHub Pages</a>, un service gratuit qui transforme un dépôt de fichiers en site web.</p>
+        <ul class="clean">
+          <li>Tu n'écris pas une seule ligne de code toi-même.</li>
+          <li>Tu ne paies rien.</li>
+          <li>Tu obtiens une vraie URL à partager (Slack, email, présentation…).</li>
+        </ul>
+      </section>
+
+      <!-- ——— Step 1 ——— -->
+      <section id="step1">
+        <div class="step-num"><span class="bar"></span>Étape 01</div>
+        <h2>Demande à Claude un artefact <em>propre et exportable</em>.</h2>
+        <p>Tout commence par un prompt précis. Plus la demande est claire, plus la sortie sera utilisable directement. Voici le prompt à copier-coller :</p>
+
+        <div class="prompt" id="prompt-block">
+          <button class="prompt-copy" type="button" onclick="copyPrompt(this)" aria-label="Copier le prompt">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            <span class="label">Copier</span>
+          </button>
+          <p>Crée un artefact simple avec un bouton qui change la couleur du fond. Fais-le en un seul fichier. Je veux que tu l'affiches sur le côté droit du chat.</p>
+          <div class="constraint">Contrainte 1 — Crée un vrai fichier HTML que je puisse copier depuis l'icône <span style="font-family:var(--mono)">□</span>.</div>
+          <div class="constraint">Contrainte 2 — Envoie-moi dans le chat le lien pour l'ouvrir sur internet.</div>
+        </div>
+
+        <p>Claude va répondre par un message court suivi de l'artefact, qui apparaît dans son propre panneau, à droite. Tu peux y jouer immédiatement.</p>
+
+        <div class="mock">
+          <div class="winbar">
+            <div class="lights"><span></span><span></span><span></span></div>
+            <div class="url">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              claude.ai/chat
+            </div>
+          </div>
+          <div class="claude-mock">
+            <!-- left : chat -->
+            <div class="claude-chat">
+              <div class="msg user">
+                <div class="av">M</div>
+                <div class="bub">Crée un artefact simple avec un bouton qui change la couleur du fond…</div>
+              </div>
+              <div class="msg claude">
+                <div class="av">C</div>
+                <div class="bub">
+                  Voici un artefact <em>color-toggle.html</em> — un fichier unique avec un bouton qui change la couleur du fond. Tu peux le copier via l'icône en haut à droite du panneau.
+                  <div class="artefact-card">
+                    <div class="left">
+                      <div class="icon">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                      </div>
+                      <span>color-toggle.html</span>
+                    </div>
+                    <div class="right">
+                      <span class="pill"><span class="copy"></span>copier</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="msg claude">
+                <div class="av">C</div>
+                <div class="bub" style="font-size:13px">Ouvre-le directement ici : <a class="inline" href="#" onclick="return false">claude.site/artifacts/…/preview</a></div>
+              </div>
+            </div>
+            <!-- right : artefact -->
+            <div class="claude-artefact">
+              <div class="artefact-tabs">
+                <div class="tab active">Aperçu</div>
+                <div class="tab">Code</div>
+              </div>
+              <div class="artefact-body" id="claude-demo">
+                <button onclick="cycleClaudeBg()">Changer la couleur</button>
+                <div class="hint">Aperçu en direct</div>
+              </div>
+              <div class="artefact-foot">
+                <a href="#" onclick="return false">↗ Ouvrir dans un onglet</a>
+                <div class="actions">
+                  <span class="icon-btn" title="Copier">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                  </span>
+                  <span class="icon-btn" title="Télécharger">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ——— Step 2 ——— -->
+      <section id="step2">
+        <div class="step-num"><span class="bar"></span>Étape 02</div>
+        <h2>Récupère le code <em>en un clic</em>.</h2>
+        <p>Dans le panneau de l'artefact, en haut à droite, tu trouveras une petite icône de <strong>document carré</strong> (□). Clique dessus, clique sur ton artefact puis sur <strong>« copier »</strong>.</p>
+
+        <div class="code">
+          <div class="code-head">
+            <span>color-toggle.html</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+<pre><span class="tok-com">&lt;!doctype html&gt;</span>
+<span class="tok-tag">&lt;html</span> <span class="tok-attr">lang</span>=<span class="tok-str">"fr"</span><span class="tok-tag">&gt;</span>
+<span class="tok-tag">&lt;head&gt;</span>
+  <span class="tok-tag">&lt;title&gt;</span>Démo<span class="tok-tag">&lt;/title&gt;</span>
+  <span class="tok-tag">&lt;style&gt;</span>
+    body { background: #f4f1ea; transition: .4s; }
+  <span class="tok-tag">&lt;/style&gt;</span>
+<span class="tok-tag">&lt;/head&gt;</span>
+<span class="tok-tag">&lt;body&gt;</span>
+  <span class="tok-tag">&lt;button</span> <span class="tok-attr">onclick</span>=<span class="tok-str">"toggle()"</span><span class="tok-tag">&gt;</span>Changer<span class="tok-tag">&lt;/button&gt;</span>
+  <span class="tok-tag">&lt;script&gt;</span>
+    <span class="tok-key">const</span> c = [<span class="tok-str">"#f4f1ea"</span>, <span class="tok-str">"#c8553d"</span>, <span class="tok-str">"#2d4a3e"</span>];
+    <span class="tok-key">let</span> i = 0;
+    <span class="tok-key">function</span> toggle(){ document.body.style.background = c[++i % c.length]; }
+  <span class="tok-tag">&lt;/script&gt;</span>
+<span class="tok-tag">&lt;/body&gt;</span>
+<span class="tok-tag">&lt;/html&gt;</span></pre>
+        </div>
+      </section>
+
+      <!-- ——— Step 3 ——— -->
+      <section id="step3">
+        <div class="step-num"><span class="bar"></span>Étape 03</div>
+        <h2>Crée un dépôt <em>public</em> sur GitHub.</h2>
+        <ul class="clean">
+          <li>Connecte-toi sur <strong>github.com</strong> (crée un compte si besoin, c'est gratuit).</li>
+          <li>En haut à droite : clique sur le <strong>+</strong> puis <strong>New repository</strong>.</li>
+          <li>Donne-lui un nom court, par exemple <strong>mon-artefact</strong>.</li>
+          <li>Choisis <strong>Public</strong> — c'est obligatoire pour la version gratuite de Pages.</li>
+          <li>Clique sur <strong>Create repository</strong>.</li>
+        </ul>
+
+        <div class="mock">
+          <div class="winbar">
+            <div class="lights"><span></span><span></span><span></span></div>
+            <div class="url">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              github.com/new
+            </div>
+          </div>
+          <div class="gh-mock">
+            <div class="gh-head">
+              <svg class="logo" viewBox="0 0 24 24" fill="#EFE7D6"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18.92-.26 1.91-.39 2.89-.39.98 0 1.97.13 2.89.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.12 3.04.74.8 1.19 1.82 1.19 3.08 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>
+              <div class="crumb">
+                <span>marine</span>
+                <span class="sep">/</span>
+                <span class="repo">mon-artefact</span>
+                <span class="pub">Public</span>
+              </div>
+              <div class="spacer"></div>
+              <div class="star">☆ Star</div>
+            </div>
+            <div class="gh-newrepo">
+              <h4>Create a new repository</h4>
+              <p class="sub">Un dépôt contient tous les fichiers de ton projet, y compris l'historique des versions.</p>
+
+              <div class="field">
+                <label>Repository name <span class="req">*</span></label>
+                <div class="input">
+                  <span class="owner">marine</span>
+                  <span class="slash">/</span>
+                  <span class="val">mon-artefact</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Visibility</label>
+                <div class="vis">
+                  <div class="opt active">
+                    <span class="radio"></span>
+                    <div><b>Public</b>Tout le monde peut voir ce dépôt.</div>
+                  </div>
+                  <div class="opt">
+                    <span class="radio"></span>
+                    <div><b>Private</b>Toi seul·e y as accès.</div>
+                  </div>
+                </div>
+              </div>
+
+              <button class="btn-primary">Create repository</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ——— Step 4 ——— -->
+      <section id="step4">
+        <div class="step-num"><span class="bar"></span>Étape 04</div>
+        <h2>Ajoute le fichier <em>index.html</em>.</h2>
+        <p>Une fois le dépôt créé, GitHub te propose plusieurs façons d'ajouter des fichiers. La plus simple :</p>
+        <ul class="clean">
+          <li>Sur la page du dépôt, clique sur <strong>« Add file »</strong> puis <strong>« Create new file »</strong>.</li>
+          <li>Dans le champ du nom, tape exactement : <strong>index.html</strong>.</li>
+          <li>Dans la grande zone de texte en-dessous, <strong>colle</strong> le code que tu as copié depuis Claude.</li>
+          <li>Clique sur le bouton vert <strong>« Commit changes »</strong> en haut à droite.</li>
+        </ul>
+      </section>
+
+      <!-- ——— Step 5 ——— -->
+      <section id="step5">
+        <div class="step-num"><span class="bar"></span>Étape 05</div>
+        <h2>Active GitHub <em>Pages</em>.</h2>
+        <ul class="clean">
+          <li>Sur la page du dépôt, clique sur l'onglet <strong>Settings</strong> (tout à droite, en haut).</li>
+          <li>Dans le menu de gauche, clique sur <strong>Pages</strong>.</li>
+          <li>Sous « Branch », sélectionne <strong>main</strong>, puis le dossier <strong>/ (root)</strong>.</li>
+          <li>Clique sur <strong>Save</strong>.</li>
+        </ul>
+
+        <div class="mock">
+          <div class="winbar">
+            <div class="lights"><span></span><span></span><span></span></div>
+            <div class="url">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              github.com/marine/mon-artefact/settings/pages
+            </div>
+          </div>
+          <div class="gh-mock">
+            <div class="gh-head">
+              <svg class="logo" viewBox="0 0 24 24" fill="#EFE7D6"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18.92-.26 1.91-.39 2.89-.39.98 0 1.97.13 2.89.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.12 3.04.74.8 1.19 1.82 1.19 3.08 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>
+              <div class="crumb">
+                <span>marine</span>
+                <span class="sep">/</span>
+                <span class="repo">mon-artefact</span>
+              </div>
+              <div class="spacer"></div>
+              <div class="star">Settings</div>
+            </div>
+            <div class="gh-settings">
+              <div class="gh-sidebar">
+                <div class="item"><svg class="ic" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0z"/></svg>General</div>
+                <div class="item"><svg class="ic" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="12" height="10" rx="1"/></svg>Branches</div>
+                <div class="item active"><svg class="ic" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v3H2zM2 6h12v3H2zM2 10h12v3H2z"/></svg>Pages</div>
+                <div class="item"><svg class="ic" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="6"/></svg>Security</div>
+                <div class="item">Actions</div>
+                <div class="item">Webhooks</div>
+              </div>
+              <div class="gh-panel">
+                <h4>GitHub Pages</h4>
+                <p class="desc">GitHub Pages publie un site web à partir des fichiers de ce dépôt. Choisis la branche et le dossier à servir.</p>
+                <div style="font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink);margin-bottom:10px;text-transform:uppercase">Branch</div>
+                <div class="branch-row">
+                  <span class="select highlight">
+                    <svg class="branch-ic" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.5a1.5 1.5 0 1 1-1 2.65v4.7a1.5 1.5 0 1 1-1 0V6.15A1.5 1.5 0 0 1 5 3.5zM11 2a1.5 1.5 0 0 1 .5 2.92v.83a3 3 0 0 1-3 3H7a2 2 0 0 0-2 2v.18a1.5 1.5 0 1 1-1 0V7.83A3 3 0 0 1 7 7h1.5a2 2 0 0 0 2-2v-.08A1.5 1.5 0 0 1 11 2z"/></svg>
+                    main
+                    <svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M2 4l3 3 3-3" stroke="currentColor" fill="none" stroke-width="1.5"/></svg>
+                  </span>
+                  <span class="select highlight">
+                    <svg class="folder-ic" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 2A1.75 1.75 0 0 0 0 3.75v8.5C0 13.216.784 14 1.75 14h12.5A1.75 1.75 0 0 0 16 12.25v-7A1.75 1.75 0 0 0 14.25 3.5H7.5L6 2H1.75z"/></svg>
+                    / (root)
+                    <svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M2 4l3 3 3-3" stroke="currentColor" fill="none" stroke-width="1.5"/></svg>
+                  </span>
+                  <button class="btn-primary" style="margin:0">Save</button>
+                </div>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:14px;display:flex;align-items:center;gap:6px">
+                  <span style="width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block"></span>
+                  Ton site est en cours de déploiement…
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ——— Step 6 ——— -->
+      <section id="step6">
+        <div class="step-num"><span class="bar"></span>Étape 06</div>
+        <h2>Ouvre <em>ton</em> URL publique.</h2>
+        <p>Pour trouver ton URL publique, va sur ton dépôt et clique sur l'onglet <strong>Actions</strong>. Tu y verras la liste des déploiements GitHub Pages — clique sur le plus récent, puis sur le lien dans <strong>« deploy »</strong>.</p>
+
+        <div class="code" style="max-width:560px">
+          <div class="code-head">
+            <span>Format de l'URL</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+<pre>https://<span class="tok-attr">tonpseudo</span>.github.io/<span class="tok-str">mon-artefact</span>/</pre>
+        </div>
+
+        <p>Clique dessus — ton artefact s'ouvre dans un nouvel onglet, comme n'importe quel site. Tu peux désormais <strong>partager ce lien à qui tu veux</strong> : il est public, gratuit, et restera en ligne tant que tu gardes le dépôt.</p>
+
+        <div class="mock live-mock">
+          <div class="winbar">
+            <div class="lights"><span></span><span></span><span></span></div>
+            <div class="url">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              marine.github.io/mon-artefact/
+            </div>
+          </div>
+          <div class="live-body" id="live-demo">
+            <button onclick="cycleLiveBg()">Changer la couleur</button>
+            <div class="live-hint">Ton artefact, en ligne, à cette adresse.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ——— Recap ——— -->
+      <section id="step6">
+  </main>
+
+  <footer>
+    <div>Tuto interne · Claude × GitHub Pages</div>
+    <div class="ft-end">Fin.</div>
+  </footer>
+
+</div>
+
+<script>
+  // TOC active state via IntersectionObserver
+  const links = document.querySelectorAll('.toc a');
+  const sections = [...document.querySelectorAll('section[id]')];
+  const map = new Map(sections.map(s => [s.id, document.querySelector('.toc a[href="#'+s.id+'"]')]));
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(a => a.classList.remove('active'));
+        const link = map.get(e.target.id);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px', threshold: 0 });
+
+  sections.forEach(s => io.observe(s));
+
+  // Smooth scroll handled by CSS (html { scroll-behavior: smooth })
+
+  // Live demo button — cycle background colors
+  const LIVE_BGS = [
+    'linear-gradient(135deg,#2d4a3e,#1B1813)',
+    'linear-gradient(135deg,#C8553D,#7A2E1F)',
+    'linear-gradient(135deg,#E5A24C,#A8612A)',
+    'linear-gradient(135deg,#F2EEE5,#D9D1BF)',
+    'linear-gradient(135deg,#3A5169,#1B2733)'
+  ];
+  let liveIdx = 0;
+  function cycleLiveBg(){
+    const el = document.getElementById('live-demo');
+    if (!el) return;
+    liveIdx = (liveIdx + 1) % LIVE_BGS.length;
+    el.style.background = LIVE_BGS[liveIdx];
+  }
+  let claudeIdx = 0;
+  function cycleClaudeBg(){
+    const el = document.getElementById('claude-demo');
+    if (!el) return;
+    claudeIdx = (claudeIdx + 1) % LIVE_BGS.length;
+    el.style.background = LIVE_BGS[claudeIdx];
+  }
+
+  // Copy the prompt block content to clipboard
+  function copyPrompt(btn){
+    const block = document.getElementById('prompt-block');
+    if (!block) return;
+    const parts = [...block.querySelectorAll('p, .constraint')].map(el => el.innerText.trim());
+    const text = parts.join('\n\n');
+    const done = () => {
+      const label = btn.querySelector('.label');
+      const prev = label.textContent;
+      btn.classList.add('copied');
+      label.textContent = 'Copié';
+      setTimeout(() => { btn.classList.remove('copied'); label.textContent = prev; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => { fallback(text); done(); });
+    } else {
+      fallback(text); done();
+    }
+    function fallback(t){
+      const ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch(e){}
+      document.body.removeChild(ta);
+    }
+  }
+</script>
+
+</body>
+</html>
